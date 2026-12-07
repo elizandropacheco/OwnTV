@@ -26,7 +26,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.*;
 
 /** Native remote-friendly companion pages. Private camera state never enters launcher exports. */
-public class EpActivity extends Activity {
+public class EpActivity extends androidx.activity.ComponentActivity {
     private LinearLayout body;
     private LinearLayout actionRow;
     private int actionCount;
@@ -45,6 +45,19 @@ public class EpActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        // targetSdk 36+: Android 16 no longer calls onBackPressed(). The AndroidX
+        // dispatcher keeps the same page-by-page Back navigation on every API level.
+        getOnBackPressedDispatcher()
+                .addCallback(
+                        this,
+                        new androidx.activity.OnBackPressedCallback(true) {
+                            @Override
+                            public void handleOnBackPressed() {
+                                if (navigateBack()) return;
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                            }
+                        });
         page = getIntent().getStringExtra("page");
         if (state != null) {
             page = state.getString("ep_page", page);
@@ -598,6 +611,10 @@ public class EpActivity extends Activity {
         button(text(R.string.ep_back), this::finish);
     }
 
+    // Small bundled/user card art has always been decoded synchronously while the
+    // page is built; newer SDK annotations mark ImageDecoder as @WorkerThread.
+    // Moving the decode off the UI thread is a separate behaviour change.
+    @android.annotation.SuppressLint("ThreadConstraint")
     private void imageButton(JSONObject item) {
         Button b =
                 button(
@@ -1883,22 +1900,22 @@ public class EpActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
+    /** Returns true when Back moved within this activity instead of leaving it. */
+    private boolean navigateBack() {
         if (page.equals("news")) {
             if (newsParent.equals("customize")) customize();
             else settings();
-            return;
+            return true;
         }
         if (page.equals("favorites")) {
             customize();
-            return;
+            return true;
         }
         if (grid) {
-            if (cameraPanel != null && cameraPanel.back()) return;
+            if (cameraPanel != null && cameraPanel.back()) return true;
             cameras();
-            return;
+            return true;
         }
-        super.onBackPressed();
+        return false;
     }
 }

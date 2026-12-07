@@ -1,19 +1,21 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
     namespace = "com.conreo.couchytv"
-    compileSdk = 34
-    buildToolsVersion = "35.0.0"
+    // Compose 1.13 requires the Android 17 QPR2 SDK (API 37.2).
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "io.elizandropacheco.tv"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 105
         versionName = "0.2.4"
     }
@@ -74,32 +76,32 @@ kotlin {
 }
 
 dependencies {
-    implementation("org.apache.sshd:sshd-core:2.20.0")
-    implementation("org.apache.sshd:sshd-sftp:2.20.0")
-    implementation("org.slf4j:slf4j-nop:2.0.17")
+    implementation("org.apache.sshd:sshd-core:2.20.1")
+    implementation("org.apache.sshd:sshd-sftp:2.20.1")
+    implementation("org.slf4j:slf4j-nop:2.0.20")
 
-    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.tv:tv-material:1.0.0")
+    implementation("androidx.tv:tv-material:1.1.0")
     // iOS-style continuous (squircle) corners — perceptually smoother than the
     // circular-arc RoundedCornerShape.
-    implementation("androidx.graphics:graphics-shapes:1.0.1")
+    implementation("androidx.graphics:graphics-shapes:1.1.0")
 
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.annotation:annotation:1.8.2")
-    implementation("androidx.activity:activity-compose:1.9.2")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.annotation:annotation:1.11.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
     // Applies the bundled baseline profile (src/main/baseline-prof.txt) so the
     // startup + scroll paths are AOT-compiled on first run instead of JIT'd —
     // the big cold-start "screen shows but not smooth yet" win.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // Video wallpaper playback — plays Apple .mov aerials that MediaPlayer can't
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-rtsp:1.4.1")
-    implementation("androidx.media3:media3-ui:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-rtsp:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
     // OkHttp data source keeps the platform certificate and hostname checks for video.
-    implementation("androidx.media3:media3-datasource-okhttp:1.4.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
 }

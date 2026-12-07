@@ -58,6 +58,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SetupWizard(onDone: () -> Unit, onVpnChosen: (String?) -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var step by remember { mutableIntStateOf(0) }
     var gtvPage by remember { mutableIntStateOf(0) } // carousel page on the Google-TV step
     var defaultHome by remember { mutableStateOf(defaultHomePackage(context)) }
@@ -92,7 +93,7 @@ fun SetupWizard(onDone: () -> Unit, onVpnChosen: (String?) -> Unit) {
         }
         runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
             .onFailure {
-                Actions.toast(context, context.getString(R.string.wizard_no_chooser))
+                Actions.toast(context, resources.getString(R.string.wizard_no_chooser))
             }
     }
 

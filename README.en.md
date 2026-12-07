@@ -91,7 +91,7 @@ translucent surfaces, gradient focus borders and brief color transitions.
 ## Compatibility
 
 Validated on a TCL Android TV 14. TCL-specific shortcuts depend on the firmware and the HDMI input.
-Minimum Android: API 26; `targetSdk` 34.
+Minimum Android: API 26; `targetSdk` 36.
 
 **LG/webOS** is a separate, experimental implementation (0.2.1), described in [LG webOS](#lg-webos).
 The Android APK does not run on webOS.
@@ -164,20 +164,19 @@ See [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md).
 
 | Layer | Technology | Version |
 |---|---|---|
-| Languages | Kotlin · Java | 2.4.21 · Java 17 target |
-| Build | Gradle (wrapper) · Android Gradle Plugin · R8 | 8.9 · 8.5.2 · 9.1.56 |
-| Build JDK | JDK | 21 |
-| Android SDK | `compileSdk` / `targetSdk` · `minSdk` · Build Tools | 34 · 26 · 35.0.0 |
-| Lint | Android Lint (`android.experimental.lint.version`) | 9.4.1 |
-| UI | Jetpack Compose (BOM) · `androidx.tv:tv-material` · `graphics-shapes` | 2024.09.03 · 1.0.0 · 1.0.1 |
-| Video and cameras | AndroidX Media3 (ExoPlayer, RTSP, UI, OkHttp) | 1.4.1 |
-| SSH/SFTP | Apache MINA SSHD (`sshd-core`, `sshd-sftp`) | 2.20.0 |
-| Persistence | DataStore Preferences · kotlinx.serialization JSON | 1.1.1 · 1.7.1 |
+| Languages | Kotlin (built into AGP 9) · Java | 2.5.0 · Java 17 target |
+| Build | Gradle (wrapper) · Android Gradle Plugin (bundled R8 and Lint) | 9.9.3 · 9.5.3 |
+| Build JDK | JDK | 25 (LTS) |
+| Android SDK | `compileSdk` · `targetSdk` · `minSdk` · Build Tools | 37.2 · 36 · 26 · 37.0.0 |
+| UI | Jetpack Compose (BOM) · `androidx.tv:tv-material` · `graphics-shapes` | 2026.12.00 · 1.1.0 · 1.1.0 |
+| Video and cameras | AndroidX Media3 (ExoPlayer, RTSP, UI, OkHttp) | 1.11.1 |
+| SSH/SFTP | Apache MINA SSHD (`sshd-core`, `sshd-sftp`) | 2.20.1 |
+| Persistence | DataStore Preferences · kotlinx.serialization JSON | 1.3.0 · 1.13.0 |
 | Performance | ProfileInstaller (baseline profile) | 1.4.1 |
-| LG pilot | ES5 HTML/CSS/JavaScript · ES5 Node service · `acorn` (tests) | 0.2.1 · Node 0.12.2 on firmware · 8.18.0 |
+| LG pilot | ES5 HTML/CSS/JavaScript · ES5 Node service · `acorn` (tests) | 0.2.1 · Node 0.12.2 on firmware · 8.19.0 |
 | Camera bridge | Python · FFmpeg | 3.10+ |
 | Release scripts | Python (standard library) · Bash | 3.9+ |
-| Formatting | google-java-format · ktfmt · Prettier (webOS) | 1.37.0 · 0.65 · — |
+| Formatting | google-java-format · ktfmt · Prettier (webOS) | 2.0.0 · 0.65.1 · — |
 
 Versions come from `build.gradle.kts`, `app/build.gradle.kts`, `gradle.properties`,
 `gradle/wrapper/gradle-wrapper.properties`, `webos/package.json`, `docs/BUILDING.md` and
@@ -188,7 +187,7 @@ Versions come from `build.gradle.kts`, `app/build.gradle.kts`, `gradle.propertie
 ### Prerequisites
 
 - To install: an Android TV and, optionally, a computer with ADB.
-- To build: Git, Python 3.9+, JDK 21, Android SDK (`android-34` platform, Build Tools `35.0.0` and
+- To build: Git, Python 3.9+, JDK 25, Android SDK (`android-37.2` platform, Build Tools `37.0.0` and
   `platform-tools`) and internet access for the first Gradle and dependency download.
 
 ### Install the APK
