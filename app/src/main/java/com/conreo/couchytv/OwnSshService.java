@@ -113,140 +113,127 @@ public final class OwnSshService extends Service {
                         .build();
         startForeground(8104, notification);
         writeStatus("Iniciando servidor…");
-        worker.execute(
-                () -> {
-                    try {
-                        if (server != null) server.stop(true);
-                        String user = intent.getStringExtra("user"),
-                                expected = intent.getStringExtra("hash"),
-                                encoded = intent.getStringExtra("salt");
-                        int port = intent.getIntExtra("port", 2222);
-                        if (user.isEmpty() || expected.isEmpty() || encoded.isEmpty())
-                            throw new IOException("configure credentials");
-                        OsUtils.setAndroid(true);
-                        System.setProperty("org.apache.sshd.security.provider.BC.enabled", "false");
-                        File home = new File(getFilesDir(), "remote");
-                        home.mkdirs();
-                        org.apache.sshd.common.util.io.PathUtils.setUserHomeFolderResolver(
-                                () -> home.toPath());
-                        OsUtils.setCurrentWorkingDirectoryResolver(() -> home.toPath());
-                        OsUtils.setCurrentUser(user);
-                        SshServer next = SshServer.setUpDefaultServer();
-                        next.setIoServiceFactoryFactory(
-                                new org.apache.sshd.common.io.nio2.Nio2ServiceFactoryFactory());
-                        next.setPort(port);
-                        // The listener stays available across LAN interface changes, but public
-                        // peers are rejected before authentication. This is not a router firewall.
-                        OwnSshAccessPolicy accessPolicy = new OwnSshAccessPolicy();
-                        Set<org.apache.sshd.common.session.Session> connections =
-                                Collections.synchronizedSet(new HashSet<>());
-                        next.addSessionListener(
-                                new org.apache.sshd.common.session.SessionListener() {
-                                    @Override
-                                    public void sessionCreated(
-                                            org.apache.sshd.common.session.Session session) {
-                                        java.net.SocketAddress remote = session.getRemoteAddress();
-                                        java.net.InetAddress peer =
-                                                remote instanceof java.net.InetSocketAddress
-                                                        ? ((java.net.InetSocketAddress) remote)
-                                                                .getAddress()
-                                                        : null;
-                                        synchronized (connections) {
-                                            if (!OwnSshAccessPolicy.isPrivatePeer(peer)
-                                                    || connections.size() >= 8) {
-                                                session.close(true);
-                                                return;
-                                            }
-                                            connections.add(session);
-                                        }
+        worker.execute(() -> {
+            try {
+                if (server != null) server.stop(true);
+                String user = intent.getStringExtra("user"),
+                        expected = intent.getStringExtra("hash"),
+                        encoded = intent.getStringExtra("salt");
+                int port = intent.getIntExtra("port", 2222);
+                if (user.isEmpty() || expected.isEmpty() || encoded.isEmpty())
+                    throw new IOException("configure credentials");
+                OsUtils.setAndroid(true);
+                System.setProperty("org.apache.sshd.security.provider.BC.enabled", "false");
+                File home = new File(getFilesDir(), "remote");
+                home.mkdirs();
+                org.apache.sshd.common.util.io.PathUtils.setUserHomeFolderResolver(
+                        () -> home.toPath());
+                OsUtils.setCurrentWorkingDirectoryResolver(() -> home.toPath());
+                OsUtils.setCurrentUser(user);
+                SshServer next = SshServer.setUpDefaultServer();
+                next.setIoServiceFactoryFactory(
+                        new org.apache.sshd.common.io.nio2.Nio2ServiceFactoryFactory());
+                next.setPort(port);
+                // The listener stays available across LAN interface changes, but public
+                // peers are rejected before authentication. This is not a router firewall.
+                OwnSshAccessPolicy accessPolicy = new OwnSshAccessPolicy();
+                Set<org.apache.sshd.common.session.Session> connections =
+                        Collections.synchronizedSet(new HashSet<>());
+                next.addSessionListener(
+                        new org.apache.sshd.common.session.SessionListener() {
+                            @Override
+                            public void sessionCreated(
+                                    org.apache.sshd.common.session.Session session) {
+                                java.net.SocketAddress remote = session.getRemoteAddress();
+                                java.net.InetAddress peer =
+                                        remote instanceof java.net.InetSocketAddress
+                                                ? ((java.net.InetSocketAddress) remote).getAddress()
+                                                : null;
+                                synchronized (connections) {
+                                    if (!OwnSshAccessPolicy.isPrivatePeer(peer)
+                                            || connections.size() >= 8) {
+                                        session.close(true);
+                                        return;
                                     }
+                                    connections.add(session);
+                                }
+                            }
 
-                                    @Override
-                                    public void sessionClosed(
-                                            org.apache.sshd.common.session.Session session) {
-                                        connections.remove(session);
-                                    }
-                                });
-                        org.apache.sshd.core.CoreModuleProperties.MAX_AUTH_REQUESTS.set(next, 3);
-                        org.apache.sshd.core.CoreModuleProperties.MAX_CONCURRENT_SESSIONS.set(
-                                next, 2);
-                        org.apache.sshd.core.CoreModuleProperties.MAX_CONCURRENT_CHANNELS.set(
-                                next, 4);
-                        org.apache.sshd.core.CoreModuleProperties.NIO_WORKERS.set(next, 2);
-                        org.apache.sshd.core.CoreModuleProperties.AUTH_TIMEOUT.set(
-                                next, java.time.Duration.ofSeconds(30));
-                        org.apache.sshd.core.CoreModuleProperties.IDLE_TIMEOUT.set(
-                                next, java.time.Duration.ofMinutes(10));
-                        SimpleGeneratorHostKeyProvider hostKey =
-                                new SimpleGeneratorHostKeyProvider(
-                                        new File(getFilesDir(), "ssh-hostkey.ser").toPath());
-                        hostKey.setAlgorithm("RSA");
-                        hostKey.setKeySize(3072);
-                        next.setKeyPairProvider(hostKey);
-                        next.setUserAuthFactories(
-                                Collections.singletonList(
-                                        org.apache.sshd.server.auth.password.UserAuthPasswordFactory
-                                                .INSTANCE));
-                        next.setPasswordAuthenticator(
-                                (username, password, session) -> {
-                                    java.net.SocketAddress remote = session.getRemoteAddress();
-                                    java.net.InetAddress peer =
-                                            remote instanceof java.net.InetSocketAddress
-                                                    ? ((java.net.InetSocketAddress) remote)
-                                                            .getAddress()
-                                                    : null;
-                                    if (!accessPolicy.allowAttempt(
-                                            peer,
-                                            password == null ? 0 : password.length(),
-                                            System.nanoTime() / 1_000_000L)) return false;
-                                    if (!user.equals(username)) return false;
-                                    try {
-                                        return MessageDigest.isEqual(
-                                                Base64.decode(expected, Base64.NO_WRAP),
-                                                Base64.decode(
-                                                        hash(
-                                                                password,
-                                                                Base64.decode(
-                                                                        encoded, Base64.NO_WRAP)),
-                                                        Base64.NO_WRAP));
-                                    } catch (Exception e) {
-                                        return false;
-                                    }
-                                });
-                        next.setPublickeyAuthenticator((keyUser, key, session) -> false);
-                        next.setForwardingFilter(
-                                org.apache.sshd.server.forward.RejectAllForwardingFilter.INSTANCE);
-                        next.setFileSystemFactory(new VirtualFileSystemFactory(home.toPath()));
-                        next.setSubsystemFactories(
-                                Collections.singletonList(
-                                        new SftpSubsystemFactory.Builder().build()));
-                        next.setShellFactory(
-                                channel -> new LocalCommand(home, "/system/bin/sh", "-i"));
-                        next.setCommandFactory(
-                                (channel, command) ->
-                                        new LocalCommand(home, "/system/bin/sh", "-c", command));
-                        next.start();
-                        server = next;
-                        writeStatus("Ativo · porta " + port);
-                    } catch (Exception | LinkageError e) {
-                        writeStatus("Falha ao iniciar · " + e.getClass().getSimpleName());
-                        android.util.Log.e("OwnTVSSH", "Startup failure", e);
-                        stopSelf();
+                            @Override
+                            public void sessionClosed(
+                                    org.apache.sshd.common.session.Session session) {
+                                connections.remove(session);
+                            }
+                        });
+                org.apache.sshd.core.CoreModuleProperties.MAX_AUTH_REQUESTS.set(next, 3);
+                org.apache.sshd.core.CoreModuleProperties.MAX_CONCURRENT_SESSIONS.set(next, 2);
+                org.apache.sshd.core.CoreModuleProperties.MAX_CONCURRENT_CHANNELS.set(next, 4);
+                org.apache.sshd.core.CoreModuleProperties.NIO_WORKERS.set(next, 2);
+                org.apache.sshd.core.CoreModuleProperties.AUTH_TIMEOUT.set(
+                        next, java.time.Duration.ofSeconds(30));
+                org.apache.sshd.core.CoreModuleProperties.IDLE_TIMEOUT.set(
+                        next, java.time.Duration.ofMinutes(10));
+                SimpleGeneratorHostKeyProvider hostKey =
+                        new SimpleGeneratorHostKeyProvider(
+                                new File(getFilesDir(), "ssh-hostkey.ser").toPath());
+                hostKey.setAlgorithm("RSA");
+                hostKey.setKeySize(3072);
+                next.setKeyPairProvider(hostKey);
+                next.setUserAuthFactories(
+                        Collections.singletonList(
+                                org.apache.sshd.server.auth.password.UserAuthPasswordFactory
+                                        .INSTANCE));
+                next.setPasswordAuthenticator((username, password, session) -> {
+                    java.net.SocketAddress remote = session.getRemoteAddress();
+                    java.net.InetAddress peer =
+                            remote instanceof java.net.InetSocketAddress
+                                    ? ((java.net.InetSocketAddress) remote).getAddress()
+                                    : null;
+                    if (!accessPolicy.allowAttempt(
+                            peer,
+                            password == null ? 0 : password.length(),
+                            System.nanoTime() / 1_000_000L)) return false;
+                    if (!user.equals(username)) return false;
+                    try {
+                        return MessageDigest.isEqual(
+                                Base64.decode(expected, Base64.NO_WRAP),
+                                Base64.decode(
+                                        hash(password, Base64.decode(encoded, Base64.NO_WRAP)),
+                                        Base64.NO_WRAP));
+                    } catch (Exception e) {
+                        return false;
                     }
                 });
+                next.setPublickeyAuthenticator((keyUser, key, session) -> false);
+                next.setForwardingFilter(
+                        org.apache.sshd.server.forward.RejectAllForwardingFilter.INSTANCE);
+                next.setFileSystemFactory(new VirtualFileSystemFactory(home.toPath()));
+                next.setSubsystemFactories(
+                        Collections.singletonList(new SftpSubsystemFactory.Builder().build()));
+                next.setShellFactory(channel -> new LocalCommand(home, "/system/bin/sh", "-i"));
+                next.setCommandFactory((channel, command) ->
+                        new LocalCommand(home, "/system/bin/sh", "-c", command));
+                next.start();
+                server = next;
+                writeStatus("Ativo · porta " + port);
+            } catch (Exception | LinkageError e) {
+                writeStatus("Falha ao iniciar · " + e.getClass().getSimpleName());
+                android.util.Log.e("OwnTVSSH", "Startup failure", e);
+                stopSelf();
+            }
+        });
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
         if (status.startsWith("Ativo") || status.startsWith("Iniciando")) writeStatus("Desativado");
-        worker.execute(
-                () -> {
-                    try {
-                        if (server != null) server.stop(true);
-                    } catch (Exception ignored) {
-                    }
-                });
+        worker.execute(() -> {
+            try {
+                if (server != null) server.stop(true);
+            } catch (Exception ignored) {
+            }
+        });
         worker.shutdown();
         super.onDestroy();
     }
@@ -294,27 +281,26 @@ public final class OwnSshService extends Service {
             streams.execute(() -> copy(input, process.getOutputStream(), true));
             Future<?> stdout = streams.submit(() -> copy(process.getInputStream(), output, false));
             Future<?> stderr = streams.submit(() -> copy(process.getErrorStream(), error, false));
-            streams.execute(
-                    () -> {
-                        int code = 1;
-                        try {
-                            code = process.waitFor();
-                            try {
-                                stdout.get(3, TimeUnit.SECONDS);
-                                stderr.get(3, TimeUnit.SECONDS);
-                            } catch (Exception ignored) {
-                            }
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
-                        try {
-                            output.flush();
-                            error.flush();
-                        } catch (Exception ignored) {
-                        }
-                        callback.onExit(code);
-                        streams.shutdown();
-                    });
+            streams.execute(() -> {
+                int code = 1;
+                try {
+                    code = process.waitFor();
+                    try {
+                        stdout.get(3, TimeUnit.SECONDS);
+                        stderr.get(3, TimeUnit.SECONDS);
+                    } catch (Exception ignored) {
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                try {
+                    output.flush();
+                    error.flush();
+                } catch (Exception ignored) {
+                }
+                callback.onExit(code);
+                streams.shutdown();
+            });
         }
 
         private void copy(InputStream from, OutputStream to, boolean close) {

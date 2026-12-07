@@ -151,20 +151,18 @@ public class EpActivity extends androidx.activity.ComponentActivity {
         b.setCompoundDrawables(OwnIcons.drawable(this, name), null, null, null);
         b.setCompoundDrawablePadding(dp(10));
         b.setBackground(shape(false));
-        b.setOnFocusChangeListener(
-                (v, f) -> {
-                    v.setBackground(shape(f));
-                    if (f)
-                        v.post(
-                                () ->
-                                        v.requestRectangleOnScreen(
-                                                new android.graphics.Rect(
-                                                        -dp(8),
-                                                        -dp(8),
-                                                        v.getWidth() + dp(8),
-                                                        v.getHeight() + dp(8)),
-                                                false));
-                });
+        b.setOnFocusChangeListener((v, f) -> {
+            v.setBackground(shape(f));
+            if (f)
+                v.post(() ->
+                        v.requestRectangleOnScreen(
+                                new android.graphics.Rect(
+                                        -dp(8),
+                                        -dp(8),
+                                        v.getWidth() + dp(8),
+                                        v.getHeight() + dp(8)),
+                                false));
+        });
         b.setOnClickListener(v -> action.run());
         int available = getResources().getDisplayMetrics().widthPixels - dp(88);
         int width = Math.min(available, dp(menuColumns == 3 ? 872 : 760));
@@ -441,26 +439,20 @@ public class EpActivity extends androidx.activity.ComponentActivity {
                                             .setPositiveButton("Salvar", null)
                                             .setNegativeButton(android.R.string.cancel, null)
                                             .create();
-                            dialog.setOnShowListener(
-                                    v ->
-                                            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                                                    .setOnClickListener(
-                                                            b -> {
-                                                                String id =
-                                                                        input.getText()
-                                                                                .toString()
-                                                                                .trim();
-                                                                if (!java.util.Arrays.asList(
-                                                                                TimeZone
-                                                                                        .getAvailableIDs())
-                                                                        .contains(id)) {
-                                                                    input.setError(
-                                                                            "Escolha um identificador IANA válido, como America/Chicago");
-                                                                    return;
-                                                                }
-                                                                dialog.dismiss();
-                                                                saveTimezone(id);
-                                                            }));
+                            dialog.setOnShowListener(v ->
+                                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                            .setOnClickListener(b -> {
+                                                String id = input.getText().toString().trim();
+                                                if (!java.util.Arrays.asList(
+                                                                TimeZone.getAvailableIDs())
+                                                        .contains(id)) {
+                                                    input.setError(
+                                                            "Escolha um identificador IANA válido, como America/Chicago");
+                                                    return;
+                                                }
+                                                dialog.dismiss();
+                                                saveTimezone(id);
+                                            }));
                             dialog.show();
                         })
                 .show();
@@ -693,32 +685,29 @@ public class EpActivity extends androidx.activity.ComponentActivity {
                         }
                     });
             b.setClipToOutline(true);
-            b.setOnFocusChangeListener(
-                    (v, f) -> {
-                        GradientDrawable edge =
-                                new GradientDrawable(
-                                        GradientDrawable.Orientation.TL_BR,
-                                        new int[] {0x990084FE, 0x882CEB43});
-                        edge.setCornerRadius(dp(9));
-                        Drawable background = surface;
-                        if (f) {
-                            LayerDrawable layers =
-                                    new LayerDrawable(new Drawable[] {edge, surface});
-                            layers.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
-                            background = layers;
-                        }
-                        v.setBackground(background);
-                        if (f)
-                            v.post(
-                                    () ->
-                                            v.requestRectangleOnScreen(
-                                                    new android.graphics.Rect(
-                                                            -dp(8),
-                                                            -dp(8),
-                                                            v.getWidth() + dp(8),
-                                                            v.getHeight() + dp(8)),
-                                                    false));
-                    });
+            b.setOnFocusChangeListener((v, f) -> {
+                GradientDrawable edge =
+                        new GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                new int[] {0x990084FE, 0x882CEB43});
+                edge.setCornerRadius(dp(9));
+                Drawable background = surface;
+                if (f) {
+                    LayerDrawable layers = new LayerDrawable(new Drawable[] {edge, surface});
+                    layers.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
+                    background = layers;
+                }
+                v.setBackground(background);
+                if (f)
+                    v.post(() ->
+                            v.requestRectangleOnScreen(
+                                    new android.graphics.Rect(
+                                            -dp(8),
+                                            -dp(8),
+                                            v.getWidth() + dp(8),
+                                            v.getHeight() + dp(8)),
+                                    false));
+            });
         } catch (Exception ignored) {
         }
     }
@@ -1479,10 +1468,9 @@ public class EpActivity extends androidx.activity.ComponentActivity {
                                                         list.get(n).getId())));
                                 if (page.equals("hdmi") || page.equals("inputs")) finish();
                             })
-                    .setOnCancelListener(
-                            d -> {
-                                if (page.equals("hdmi") || page.equals("inputs")) finish();
-                            })
+                    .setOnCancelListener(d -> {
+                        if (page.equals("hdmi") || page.equals("inputs")) finish();
+                    })
                     .show();
         } catch (Exception e) {
             launch(new Intent(Settings.ACTION_SETTINGS));

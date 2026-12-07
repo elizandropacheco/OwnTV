@@ -110,11 +110,10 @@ public final class OwnBrand {
                         if (elapsed < 830) postInvalidateOnAnimation();
                         else if (!removing) {
                             removing = true;
-                            post(
-                                    () -> {
-                                        if (getParent() instanceof ViewGroup)
-                                            ((ViewGroup) getParent()).removeView(this);
-                                    });
+                            post(() -> {
+                                if (getParent() instanceof ViewGroup)
+                                    ((ViewGroup) getParent()).removeView(this);
+                            });
                         }
                     }
                 };

@@ -1280,8 +1280,9 @@ private fun StatusBarScreen(
                         java.text
                             .SimpleDateFormat(
                                 DATE_FORMATS[idx],
-                                androidx.compose.ui.platform.LocalConfiguration.current.locales
-                                    .get(0),
+                                androidx.compose.ui.platform.LocalConfiguration.current.locales.get(
+                                    0,
+                                ),
                             )
                             .format(java.util.Date()),
                 steps = DATE_FORMATS.size,

@@ -324,8 +324,7 @@ fun LauncherApp(rescanTick: Int) {
     // Format with the app's current locale (reflects the language override, and
     // recomposes on change) — not Locale.getDefault(), which the framework can
     // reset, leaving the date stuck in the previous language.
-    val locale: Locale =
-        androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)
+    val locale: Locale = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)
     val time by
         produceState(initialValue = "", config.h24, locale, resumeTick) {
             val fmt = SimpleDateFormat(if (config.h24) "HH:mm" else "h:mm a", locale)
