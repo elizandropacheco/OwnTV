@@ -77,19 +77,17 @@ fun SetupWizard(onDone: () -> Unit, onVpnChosen: (String?) -> Unit) {
         }
 
     fun requestDefault() {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val rm = context.getSystemService(RoleManager::class.java)
-            if (
-                rm != null &&
-                    rm.isRoleAvailable(RoleManager.ROLE_HOME) &&
-                    !rm.isRoleHeld(RoleManager.ROLE_HOME)
-            ) {
-                val ok = runCatching {
-                    roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                }
-                    .isSuccess
-                if (ok) return
+        val rm = context.getSystemService(RoleManager::class.java)
+        if (
+            rm != null &&
+                rm.isRoleAvailable(RoleManager.ROLE_HOME) &&
+                !rm.isRoleHeld(RoleManager.ROLE_HOME)
+        ) {
+            val ok = runCatching {
+                roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
             }
+                .isSuccess
+            if (ok) return
         }
         runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
             .onFailure {

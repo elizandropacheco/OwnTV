@@ -2,8 +2,8 @@
 
 ## Não lançado — atualização de dependências (07/12/2026)
 
-- Gradle 9.9.3, Android Gradle Plugin 9.5.3 com Kotlin integrado, Kotlin 2.5.0 e JDK 25 (LTS) no CI; R8 e Lint passam a ser os embutidos no AGP.
-- `compileSdk` 37.2 e `targetSdk` 36; `minSdk` 26 mantido. Voltar das páginas nativas migrado para o `OnBackPressedDispatcher` do AndroidX (Android 16 não chama mais `onBackPressed()`).
+- Gradle 9.9.3, Android Gradle Plugin 9.5.3 com Kotlin integrado, Kotlin 2.5.0 e JDK 27 no CI; R8 e Lint passam a ser os embutidos no AGP.
+- `compileSdk` 37.2, `targetSdk` 37 e `minSdk` 34 (Android TV 14, o hardware validado). Permissão `ACCESS_LOCAL_NETWORK` pedida ao iniciar o SSH e ao abrir as câmeras, com degradação se negada. Voltar das páginas nativas migrado para o `OnBackPressedDispatcher` do AndroidX (Android 16 não chama mais `onBackPressed()`).
 - Compose BOM 2026.12.00, TV Material 1.1.0, Media3 1.11.1, DataStore 1.3.0, kotlinx.serialization 1.13.0, MINA SSHD 2.20.1 e demais AndroidX nas versões estáveis atuais.
 - Correções de alerta publicado em dependências transitivas (Guava, Bouncy Castle, Commons Lang, HttpClient, jose4j, JDOM), inclusive no runtime do APK.
 - webOS: `acorn` 8.19.0; código continua ES5 para o Node 0.12 das TVs. Formatadores google-java-format 2.0.0 e ktfmt 0.65.1.

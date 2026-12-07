@@ -5,15 +5,17 @@ O repositório contém o código Android, Gradle Wrapper, recursos de execução
 ## Requisitos
 
 - Git e Python 3.9 ou posterior; os scripts de entrega usam somente a biblioteca padrão.
-- JDK 25 (LTS; ambiente validado com Gradle 9.9.3; o bytecode Android continua com alvo Java 17).
+- JDK 27 (o mais recente; Gradle 9.9.3 o suporta. JDK 17 ou posterior também funciona; o bytecode Android continua com alvo Java 17).
 - Android SDK: plataforma `android-37.2`, Build Tools `37.0.0` e `platform-tools` para ADB.
 - Internet para o primeiro download do Gradle e das dependências Maven.
 
-O projeto usa Gradle 9.9.3, Android Gradle Plugin 9.5.3 (com R8 e Lint embutidos) e Kotlin 2.5.0. Android mínimo: API 26; `compileSdk`: 37.2 (Android 17 QPR2, exigido pelo Compose 1.13); `targetSdk`: 36. O pacote instalado é **`io.elizandropacheco.tv`**; o namespace **`com.conreo.couchytv`** preserva a base do projeto.
+O projeto usa Gradle 9.9.3, Android Gradle Plugin 9.5.3 (com R8 e Lint embutidos) e Kotlin 2.5.0. Android mínimo: API 34; `compileSdk`: 37.2 (Android 17 QPR2, exigido pelo Compose 1.13); `targetSdk`: 37. O pacote instalado é **`io.elizandropacheco.tv`**; o namespace **`com.conreo.couchytv`** preserva a base do projeto.
 
 O AGP 9 compila Kotlin sem o plugin `org.jetbrains.kotlin.android` ([Kotlin integrado](https://developer.android.com/build/migrate-to-built-in-kotlin)); os plugins `org.jetbrains.kotlin.plugin.compose` e `org.jetbrains.kotlin.plugin.serialization` fixam a versão do Kotlin Gradle Plugin. A [compatibilidade do AGP 9.5](https://developer.android.com/build/releases/gradle-plugin) exige Gradle 9.6.0 ou posterior, Build Tools 36.0.0 ou posterior e JDK 17 ou posterior, com API máxima 37. Por isso não há mais override de R8 nem `android.experimental.lint.version`: as versões embutidas no AGP entendem os metadados do Kotlin 2.5.
 
-O `targetSdk` fica em 36: o Android 17 exige, para apps com alvo 37, a permissão de execução `ACCESS_LOCAL_NETWORK` para falar com câmeras, SSH e demais dispositivos da rede local, o que pede fluxo de permissão e validação na TV. No alvo 36, o Voltar das páginas nativas usa o `OnBackPressedDispatcher` do AndroidX, pois o Android 16 deixou de chamar `onBackPressed()`.
+O `targetSdk` é 37. No Android 17, apps com esse alvo precisam da permissão de execução `ACCESS_LOCAL_NETWORK` (grupo Dispositivos próximos) para falar com a rede local. O OwnTV a pede na hora do uso: ao salvar e iniciar o SSH e ao abrir a grade de câmeras RTSP. Se for negada, as câmeras voltam ao menu e o SSH fica em "Aguardando permissão de rede local"; o restante do launcher segue funcionando. No boot ou ao voltar à Home, o servidor SSH só sobe se a permissão já tiver sido concedida. O Voltar das páginas nativas usa o `OnBackPressedDispatcher` do AndroidX, pois desde o Android 16 o sistema não chama mais `onBackPressed()`.
+
+O `minSdk` é 34 porque o único hardware Android TV validado é uma TCL com Android TV 14 (API 34). Pela [tabela oficial de Java no Android](https://developer.android.com/build/jdks), a API 34 suporta as bibliotecas do Java 17, por isso o bytecode continua com alvo Java 17.
 
 O bloco `buildscript` e uma regra de metadados em `allprojects` elevam, só para cima e nunca para baixo, dependências transitivas com alerta publicado (Guava, Commons Lang, HttpClient, jose4j, Bouncy Castle e JDOM) no classpath de build, no classpath separado do Lint e no runtime do APK. Os JARs efetivamente resolvidos entram na auditoria de dependências. Nenhuma regra de Lint é suprimida para contornar incompatibilidade; esses ajustes não substituem validação completa de build, lint e execução na TV.
 
@@ -27,7 +29,7 @@ sdkmanager --licenses
 Configure `JAVA_HOME` para o JDK e `ANDROID_HOME` para seu SDK. Exemplo Linux, substituindo o caminho do JDK:
 
 ```sh
-export JAVA_HOME=/caminho/para/jdk-25
+export JAVA_HOME=/caminho/para/jdk-27
 export ANDROID_HOME="$HOME/Android/Sdk"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 ```

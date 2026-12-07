@@ -24,6 +24,12 @@ public final class OwnSshService extends Service {
     public static volatile String status = "Desativado";
 
     public static void start(Context context) {
+        // Boot, launcher resume and settings all pass here: without the Android 17
+        // local network grant the server could not accept LAN connections.
+        if (!OwnLocalNetwork.granted(context)) {
+            writeStatus(context, "Aguardando permissão de rede local");
+            return;
+        }
         android.content.SharedPreferences p = context.getSharedPreferences("own_ssh", 0);
         Intent intent =
                 new Intent(context, OwnSshService.class)
@@ -55,13 +61,17 @@ public final class OwnSshService extends Service {
     }
 
     private void writeStatus(String value) {
+        writeStatus(this, value);
+    }
+
+    private static void writeStatus(Context context, String value) {
         status = value;
         try {
-            File temporary = new File(getFilesDir(), "ssh-status.new");
+            File temporary = new File(context.getFilesDir(), "ssh-status.new");
             try (OutputStream out = new FileOutputStream(temporary)) {
                 out.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            temporary.renameTo(new File(getFilesDir(), "ssh-status.txt"));
+            temporary.renameTo(new File(context.getFilesDir(), "ssh-status.txt"));
         } catch (IOException ignored) {
         }
     }

@@ -14,8 +14,9 @@ android {
 
     defaultConfig {
         applicationId = "io.elizandropacheco.tv"
-        minSdk = 26
-        targetSdk = 36
+        // Target hardware: TCL Android TV 14 (API 34), the only validated Android TV.
+        minSdk = 34
+        targetSdk = 37
         versionCode = 105
         versionName = "0.2.4"
     }

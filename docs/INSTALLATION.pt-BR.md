@@ -2,6 +2,8 @@
 
 Este guia usa Android TV/Google TV. Os nomes dos menus variam entre fabricantes e versões. A instalação foi validada em uma TCL com Android TV 14. Não exige root, troca de firmware ou remoção do launcher original.
 
+> A partir da próxima versão gerada do código atual, o APK exige Android TV 14 (API 34) ou posterior. No Android 17, a TV pede a permissão de **Dispositivos próximos / rede local** ao abrir as câmeras ou iniciar o SSH; sem ela, só esses dois recursos ficam indisponíveis. O APK 0.2.4 publicado continua aceitando API 26 ou posterior.
+
 Para LG/webOS, use o [guia específico de conta de desenvolvedor e acesso à TV](LG-WEBOS.pt-BR.md). Os comandos ADB e o APK deste guia são exclusivos do Android.
 
 ## 1. Obter o APK
