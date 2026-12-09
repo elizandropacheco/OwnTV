@@ -344,17 +344,16 @@ public final class OwnCameraPanel extends LinearLayout {
                 (View.OnScrollChangeListener) (v, x, y, oldX, oldY) -> scheduleVisible());
         final int currentPage = pageGeneration;
         final ScrollView currentScroll = scroll;
-        scroll.post(
-                () -> {
-                    if (currentPage != pageGeneration
-                            || stopped
-                            || scroll != currentScroll
-                            || expanded != 0
-                            || tiles.isEmpty()) return;
-                    scroll.scrollTo(0, savedScroll);
-                    tiles.get(Math.min(selected, count) - 1).requestFocus();
-                    scheduleVisible();
-                });
+        scroll.post(() -> {
+            if (currentPage != pageGeneration
+                    || stopped
+                    || scroll != currentScroll
+                    || expanded != 0
+                    || tiles.isEmpty()) return;
+            scroll.scrollTo(0, savedScroll);
+            tiles.get(Math.min(selected, count) - 1).requestFocus();
+            scheduleVisible();
+        });
     }
 
     private void showExpanded(int channel, boolean useLight) {
@@ -397,16 +396,15 @@ public final class OwnCameraPanel extends LinearLayout {
         p.topMargin = dp(12);
         addView(tile, p);
         final int currentPage = pageGeneration;
-        tile.post(
-                () -> {
-                    if (currentPage == pageGeneration
-                            && expanded == channel
-                            && !stopped
-                            && tiles.contains(tile)) {
-                        tile.requestFocus();
-                        tile.start();
-                    }
-                });
+        tile.post(() -> {
+            if (currentPage == pageGeneration
+                    && expanded == channel
+                    && !stopped
+                    && tiles.contains(tile)) {
+                tile.requestFocus();
+                tile.start();
+            }
+        });
     }
 
     private void chooseResize() {
@@ -576,41 +574,37 @@ public final class OwnCameraPanel extends LinearLayout {
             status.setIncludeFontPadding(false);
             status.setPadding(dp(9), 0, dp(9), 0);
             addView(status, new LayoutParams(-1, dp(27)));
-            setOnFocusChangeListener(
-                    (v, f) -> {
-                        invalidate();
-                        if (f && expanded == 0) {
-                            selected = channel;
-                            heading.setText("Câmeras · " + channel + " de " + count);
-                            if (toolbar != null)
-                                for (int i = 0; i < toolbar.getChildCount(); i++)
-                                    toolbar.getChildAt(i).setNextFocusDownId(getId());
-                            requestRectangleOnScreen(
-                                    new Rect(0, 0, getWidth(), getHeight()), false);
-                            scheduleVisible();
-                        }
-                    });
-            setOnClickListener(
-                    v -> {
-                        if (expanded == 0) showExpanded(channel, false);
-                        else if (player == null || !rendered || player.getPlayerError() != null) {
-                            stop();
-                            start();
-                        }
-                    });
-            setOnKeyListener(
-                    (v, key, e) -> {
-                        if (expanded == 0 || e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                        if (key == KeyEvent.KEYCODE_DPAD_LEFT && channel > 1) {
-                            showExpanded(channel - 1, light);
-                            return true;
-                        }
-                        if (key == KeyEvent.KEYCODE_DPAD_RIGHT && channel < count) {
-                            showExpanded(channel + 1, light);
-                            return true;
-                        }
-                        return false;
-                    });
+            setOnFocusChangeListener((v, f) -> {
+                invalidate();
+                if (f && expanded == 0) {
+                    selected = channel;
+                    heading.setText("Câmeras · " + channel + " de " + count);
+                    if (toolbar != null)
+                        for (int i = 0; i < toolbar.getChildCount(); i++)
+                            toolbar.getChildAt(i).setNextFocusDownId(getId());
+                    requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()), false);
+                    scheduleVisible();
+                }
+            });
+            setOnClickListener(v -> {
+                if (expanded == 0) showExpanded(channel, false);
+                else if (player == null || !rendered || player.getPlayerError() != null) {
+                    stop();
+                    start();
+                }
+            });
+            setOnKeyListener((v, key, e) -> {
+                if (expanded == 0 || e.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (key == KeyEvent.KEYCODE_DPAD_LEFT && channel > 1) {
+                    showExpanded(channel - 1, light);
+                    return true;
+                }
+                if (key == KeyEvent.KEYCODE_DPAD_RIGHT && channel < count) {
+                    showExpanded(channel + 1, light);
+                    return true;
+                }
+                return false;
+            });
         }
 
         @Override

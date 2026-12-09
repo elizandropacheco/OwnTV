@@ -36,6 +36,14 @@ def gradle_value(text, name):
     return match.group(1) or int(match.group(2))
 
 
+def compile_sdk(text):
+    """Reads `compileSdk = N` or the AGP 9 `release(N) { minorApiLevel = M }` block."""
+    match = re.search(r"compileSdk\s*\{.*?release\((\d+)\)(?:\s*\{\s*minorApiLevel\s*=\s*(\d+))?", text, re.S)
+    if not match:
+        return gradle_value(text, "compileSdk")
+    return f"{match.group(1)}.{match.group(2)}" if match.group(2) else int(match.group(1))
+
+
 def sdk_directory():
     value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if value:
@@ -190,7 +198,7 @@ def main():
         "android": {
             "minSdk": gradle_value(build, "minSdk"),
             "targetSdk": gradle_value(build, "targetSdk"),
-            "compileSdk": gradle_value(build, "compileSdk"),
+            "compileSdk": compile_sdk(build),
             "buildTools": build_tools,
         },
         "bundledWallpapers": len(list((ROOT / "app/src/main/assets/ep/wallpapers").glob("*.jpg"))),

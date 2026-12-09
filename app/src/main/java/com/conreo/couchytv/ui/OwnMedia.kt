@@ -143,29 +143,6 @@ internal fun artwork(
         }
         resolved = file.path
     }
-    if (android.os.Build.VERSION.SDK_INT < 28) {
-        fun open(): java.io.InputStream =
-            when {
-                resolved == "fortnite" -> context.assets.open("ep/cards/fortnite-landscape.jpg")
-                resolved == "camera_photo" -> context.assets.open("ep/cards/cameras.png")
-                resolved.startsWith("asset:") ->
-                    context.assets.open("ep/wallpapers/" + resolved.removePrefix("asset:"))
-                resolved.startsWith("content:") ->
-                    context.contentResolver.openInputStream(Uri.parse(resolved))
-                        ?: throw java.io.IOException()
-                else -> java.io.FileInputStream(resolved)
-            }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        open().use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        while (
-            bounds.outWidth / sample > maxWidth * 2 || bounds.outHeight / sample > maxWidth * 2
-        ) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        return@runCatching open().use {
-            BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
-        }
-    }
     val imageSource =
         when {
             resolved == "fortnite" ->

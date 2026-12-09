@@ -26,7 +26,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.*;
 
 /** Native remote-friendly companion pages. Private camera state never enters launcher exports. */
-public class EpActivity extends Activity {
+public class EpActivity extends androidx.activity.ComponentActivity {
     private LinearLayout body;
     private LinearLayout actionRow;
     private int actionCount;
@@ -41,10 +41,44 @@ public class EpActivity extends Activity {
             blue = Color.rgb(0, 132, 254),
             green = Color.rgb(44, 235, 67);
     private JSONObject camera;
+    private Runnable localNetworkGranted, localNetworkDenied;
+    private final androidx.activity.result.ActivityResultLauncher<String> localNetworkRequest =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts
+                            .RequestPermission(),
+                    granted -> {
+                        Runnable next = granted ? localNetworkGranted : localNetworkDenied;
+                        localNetworkGranted = null;
+                        localNetworkDenied = null;
+                        if (!granted)
+                            Toast.makeText(
+                                            this,
+                                            R.string.ep_local_network_denied,
+                                            Toast.LENGTH_LONG)
+                                    .show();
+                        // After recreation the pending step is gone: redraw on grant,
+                        // and on denial fall back to the camera menu (never re-request).
+                        if (next != null) next.run();
+                        else if (granted) render();
+                        else if (page.startsWith("cameras") || grid) cameras();
+                    });
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        // targetSdk 36+: Android 16 no longer calls onBackPressed(). The AndroidX
+        // dispatcher keeps the same page-by-page Back navigation on every API level.
+        getOnBackPressedDispatcher()
+                .addCallback(
+                        this,
+                        new androidx.activity.OnBackPressedCallback(true) {
+                            @Override
+                            public void handleOnBackPressed() {
+                                if (navigateBack()) return;
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                            }
+                        });
         page = getIntent().getStringExtra("page");
         if (state != null) {
             page = state.getString("ep_page", page);
@@ -138,20 +172,18 @@ public class EpActivity extends Activity {
         b.setCompoundDrawables(OwnIcons.drawable(this, name), null, null, null);
         b.setCompoundDrawablePadding(dp(10));
         b.setBackground(shape(false));
-        b.setOnFocusChangeListener(
-                (v, f) -> {
-                    v.setBackground(shape(f));
-                    if (f)
-                        v.post(
-                                () ->
-                                        v.requestRectangleOnScreen(
-                                                new android.graphics.Rect(
-                                                        -dp(8),
-                                                        -dp(8),
-                                                        v.getWidth() + dp(8),
-                                                        v.getHeight() + dp(8)),
-                                                false));
-                });
+        b.setOnFocusChangeListener((v, f) -> {
+            v.setBackground(shape(f));
+            if (f)
+                v.post(() ->
+                        v.requestRectangleOnScreen(
+                                new android.graphics.Rect(
+                                        -dp(8),
+                                        -dp(8),
+                                        v.getWidth() + dp(8),
+                                        v.getHeight() + dp(8)),
+                                false));
+        });
         b.setOnClickListener(v -> action.run());
         int available = getResources().getDisplayMetrics().widthPixels - dp(88);
         int width = Math.min(available, dp(menuColumns == 3 ? 872 : 760));
@@ -428,26 +460,20 @@ public class EpActivity extends Activity {
                                             .setPositiveButton("Salvar", null)
                                             .setNegativeButton(android.R.string.cancel, null)
                                             .create();
-                            dialog.setOnShowListener(
-                                    v ->
-                                            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                                                    .setOnClickListener(
-                                                            b -> {
-                                                                String id =
-                                                                        input.getText()
-                                                                                .toString()
-                                                                                .trim();
-                                                                if (!java.util.Arrays.asList(
-                                                                                TimeZone
-                                                                                        .getAvailableIDs())
-                                                                        .contains(id)) {
-                                                                    input.setError(
-                                                                            "Escolha um identificador IANA válido, como America/Chicago");
-                                                                    return;
-                                                                }
-                                                                dialog.dismiss();
-                                                                saveTimezone(id);
-                                                            }));
+                            dialog.setOnShowListener(v ->
+                                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                            .setOnClickListener(b -> {
+                                                String id = input.getText().toString().trim();
+                                                if (!java.util.Arrays.asList(
+                                                                TimeZone.getAvailableIDs())
+                                                        .contains(id)) {
+                                                    input.setError(
+                                                            "Escolha um identificador IANA válido, como America/Chicago");
+                                                    return;
+                                                }
+                                                dialog.dismiss();
+                                                saveTimezone(id);
+                                            }));
                             dialog.show();
                         })
                 .show();
@@ -576,7 +602,7 @@ public class EpActivity extends Activity {
                             return;
                         }
                         editor.putBoolean("enabled", true).commit();
-                        OwnSshService.start(this);
+                        withLocalNetwork(() -> OwnSshService.start(this), this::ssh);
                         password.setText("");
                         new Handler(Looper.getMainLooper()).postDelayed(this::ssh, 700);
                     } catch (Exception e) {
@@ -598,6 +624,10 @@ public class EpActivity extends Activity {
         button(text(R.string.ep_back), this::finish);
     }
 
+    // Small bundled/user card art has always been decoded synchronously while the
+    // page is built; newer SDK annotations mark ImageDecoder as @WorkerThread.
+    // Moving the decode off the UI thread is a separate behaviour change.
+    @android.annotation.SuppressLint("ThreadConstraint")
     private void imageButton(JSONObject item) {
         Button b =
                 button(
@@ -607,55 +637,37 @@ public class EpActivity extends Activity {
         String art = item.optString("art");
         try {
             android.graphics.Bitmap bitmap;
-            if (Build.VERSION.SDK_INT >= 28) {
-                android.graphics.ImageDecoder.Source source =
-                        art.equals("fortnite")
-                                ? android.graphics.ImageDecoder.createSource(
-                                        getAssets(), "ep/cards/fortnite-landscape.jpg")
-                                : art.equals("camera")
-                                        ? android.graphics.ImageDecoder.createSource(
-                                                getAssets(), "ep/cards/cameras.png")
-                                        : art.startsWith("content:")
-                                                ? android.graphics.ImageDecoder.createSource(
-                                                        getContentResolver(), Uri.parse(art))
-                                                : null;
-                if (source == null) {
-                    bitmap =
-                            android.graphics.Bitmap.createBitmap(
-                                    720, 400, android.graphics.Bitmap.Config.ARGB_8888);
-                    android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
-                    canvas.drawColor(night);
-                    canvas.save();
-                    canvas.translate(410, 60);
-                    OwnIcons.draw(canvas, art, 270, 270);
-                    canvas.restore();
-                } else
-                    bitmap =
-                            android.graphics.ImageDecoder.decodeBitmap(
-                                    source,
-                                    (decoder, info, imageSource) -> {
-                                        double ratio =
-                                                Math.min(1.0, 900.0 / info.getSize().getWidth());
-                                        decoder.setTargetSize(
-                                                (int) (info.getSize().getWidth() * ratio),
-                                                (int) (info.getSize().getHeight() * ratio));
-                                    });
-            } else {
-                try (InputStream in =
-                        art.startsWith("content:")
-                                ? getContentResolver().openInputStream(Uri.parse(art))
-                                : getAssets()
-                                        .open(
-                                                art.equals("camera")
-                                                        ? "ep/cards/cameras.png"
-                                                        : "ep/cards/fortnite-landscape.jpg")) {
-                    android.graphics.BitmapFactory.Options options =
-                            new android.graphics.BitmapFactory.Options();
-                    options.inSampleSize = 2;
-                    bitmap = android.graphics.BitmapFactory.decodeStream(in, null, options);
-                }
-                if (bitmap == null) return;
-            }
+            android.graphics.ImageDecoder.Source source =
+                    art.equals("fortnite")
+                            ? android.graphics.ImageDecoder.createSource(
+                                    getAssets(), "ep/cards/fortnite-landscape.jpg")
+                            : art.equals("camera")
+                                    ? android.graphics.ImageDecoder.createSource(
+                                            getAssets(), "ep/cards/cameras.png")
+                                    : art.startsWith("content:")
+                                            ? android.graphics.ImageDecoder.createSource(
+                                                    getContentResolver(), Uri.parse(art))
+                                            : null;
+            if (source == null) {
+                bitmap =
+                        android.graphics.Bitmap.createBitmap(
+                                720, 400, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+                canvas.drawColor(night);
+                canvas.save();
+                canvas.translate(410, 60);
+                OwnIcons.draw(canvas, art, 270, 270);
+                canvas.restore();
+            } else
+                bitmap =
+                        android.graphics.ImageDecoder.decodeBitmap(
+                                source,
+                                (decoder, info, imageSource) -> {
+                                    double ratio = Math.min(1.0, 900.0 / info.getSize().getWidth());
+                                    decoder.setTargetSize(
+                                            (int) (info.getSize().getWidth() * ratio),
+                                            (int) (info.getSize().getHeight() * ratio));
+                                });
             Drawable photo =
                     new OwnPhotoDrawable(
                             bitmap,
@@ -676,32 +688,29 @@ public class EpActivity extends Activity {
                         }
                     });
             b.setClipToOutline(true);
-            b.setOnFocusChangeListener(
-                    (v, f) -> {
-                        GradientDrawable edge =
-                                new GradientDrawable(
-                                        GradientDrawable.Orientation.TL_BR,
-                                        new int[] {0x990084FE, 0x882CEB43});
-                        edge.setCornerRadius(dp(9));
-                        Drawable background = surface;
-                        if (f) {
-                            LayerDrawable layers =
-                                    new LayerDrawable(new Drawable[] {edge, surface});
-                            layers.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
-                            background = layers;
-                        }
-                        v.setBackground(background);
-                        if (f)
-                            v.post(
-                                    () ->
-                                            v.requestRectangleOnScreen(
-                                                    new android.graphics.Rect(
-                                                            -dp(8),
-                                                            -dp(8),
-                                                            v.getWidth() + dp(8),
-                                                            v.getHeight() + dp(8)),
-                                                    false));
-                    });
+            b.setOnFocusChangeListener((v, f) -> {
+                GradientDrawable edge =
+                        new GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                new int[] {0x990084FE, 0x882CEB43});
+                edge.setCornerRadius(dp(9));
+                Drawable background = surface;
+                if (f) {
+                    LayerDrawable layers = new LayerDrawable(new Drawable[] {edge, surface});
+                    layers.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
+                    background = layers;
+                }
+                v.setBackground(background);
+                if (f)
+                    v.post(() ->
+                            v.requestRectangleOnScreen(
+                                    new android.graphics.Rect(
+                                            -dp(8),
+                                            -dp(8),
+                                            v.getWidth() + dp(8),
+                                            v.getHeight() + dp(8)),
+                                    false));
+            });
         } catch (Exception ignored) {
         }
     }
@@ -1462,10 +1471,9 @@ public class EpActivity extends Activity {
                                                         list.get(n).getId())));
                                 if (page.equals("hdmi") || page.equals("inputs")) finish();
                             })
-                    .setOnCancelListener(
-                            d -> {
-                                if (page.equals("hdmi") || page.equals("inputs")) finish();
-                            })
+                    .setOnCancelListener(d -> {
+                        if (page.equals("hdmi") || page.equals("inputs")) finish();
+                    })
                     .show();
         } catch (Exception e) {
             launch(new Intent(Settings.ACTION_SETTINGS));
@@ -1844,7 +1852,22 @@ public class EpActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    /** Android 17 (targetSdk 37): RTSP to the DVR needs the local network permission. */
+    private void withLocalNetwork(Runnable granted, Runnable denied) {
+        if (OwnLocalNetwork.granted(this)) {
+            granted.run();
+            return;
+        }
+        localNetworkGranted = granted;
+        localNetworkDenied = denied;
+        localNetworkRequest.launch(OwnLocalNetwork.PERMISSION);
+    }
+
     private void showGrid(int offset, int only) {
+        withLocalNetwork(() -> openGrid(offset, only), this::cameras);
+    }
+
+    private void openGrid(int offset, int only) {
         releasePlayers();
         grid = true;
         gridOffset = offset;
@@ -1883,22 +1906,22 @@ public class EpActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
+    /** Returns true when Back moved within this activity instead of leaving it. */
+    private boolean navigateBack() {
         if (page.equals("news")) {
             if (newsParent.equals("customize")) customize();
             else settings();
-            return;
+            return true;
         }
         if (page.equals("favorites")) {
             customize();
-            return;
+            return true;
         }
         if (grid) {
-            if (cameraPanel != null && cameraPanel.back()) return;
+            if (cameraPanel != null && cameraPanel.back()) return true;
             cameras();
-            return;
+            return true;
         }
-        super.onBackPressed();
+        return false;
     }
 }

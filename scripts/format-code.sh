@@ -19,16 +19,16 @@ parser.add_argument("--tools-dir", type=Path, default=root / "build" / "formatte
 args = parser.parse_args(sys.argv[2:])
 tools = [
     (
-        "google-java-format-1.37.0-all-deps.jar",
-        "https://github.com/google/google-java-format/releases/download/v1.37.0/google-java-format-1.37.0-all-deps.jar",
-        "834b2a0c38cb774953322a84b5ca3f2f40dd3156650b3cd44d3b744345962f7a",
+        "google-java-format-2.0.0-all-deps.jar",
+        "https://github.com/google/google-java-format/releases/download/v2.0.0/google-java-format-2.0.0-all-deps.jar",
+        "c78feb48c549fa7114b7ea11db3b456808f7b371ffe84e6643a44dd2f9588639",
         "*.java",
-        ["--aosp", "--skip-sorting-imports", "--skip-removing-unused-imports", "--skip-reflowing-long-strings", "--skip-reordering-modifiers"],
+        ["--aosp", "--cleanup=false", "--skip-sorting-imports", "--skip-removing-unused-imports", "--skip-reflowing-long-strings", "--skip-reordering-modifiers"],
     ),
     (
-        "ktfmt-0.65-with-dependencies.jar",
-        "https://github.com/Kotlin/ktfmt/releases/download/v0.65/ktfmt-0.65-with-dependencies.jar",
-        "aba9753b6ab387926179ab7318ba8e0c33dad483ebc72f633e79522265b15214",
+        "ktfmt-0.65.1-with-dependencies.jar",
+        "https://github.com/Kotlin/ktfmt/releases/download/v0.65.1/ktfmt-0.65.1-with-dependencies.jar",
+        "97caf2a7f78fe4d129e96b53d6df238d00540c2fc35cb930a86548ebfeb36da1",
         "*.kt",
         ["--kotlinlang-style", "--do-not-remove-unused-imports", "--quiet"],
     ),

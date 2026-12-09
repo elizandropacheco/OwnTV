@@ -136,6 +136,7 @@ fun SettingsSheet(
     onRerunWizard: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(SettingsScreen.Main) }
 
@@ -340,7 +341,7 @@ fun SettingsSheet(
                                             .onFailure {
                                                 Actions.toast(
                                                     context,
-                                                    context.getString(R.string.toast_no_picker),
+                                                    resources.getString(R.string.toast_no_picker),
                                                 )
                                             }
                                     },
@@ -349,7 +350,7 @@ fun SettingsSheet(
                                             .onFailure {
                                                 Actions.toast(
                                                     context,
-                                                    context.getString(R.string.toast_no_picker),
+                                                    resources.getString(R.string.toast_no_picker),
                                                 )
                                             }
                                     },
@@ -1075,6 +1076,7 @@ private fun LauncherSettingsSubscreen(
     onRerunWizard: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var langScreen by remember { mutableStateOf(false) }
 
@@ -1120,9 +1122,9 @@ private fun LauncherSettingsSubscreen(
                         }
                     if (loaded != null) {
                         store.update { loaded.copy(knownApps = config.knownApps, setupDone = true) }
-                        Actions.toast(context, context.getString(R.string.toast_config_loaded))
+                        Actions.toast(context, resources.getString(R.string.toast_config_loaded))
                     } else {
-                        Actions.toast(context, context.getString(R.string.toast_config_bad))
+                        Actions.toast(context, resources.getString(R.string.toast_config_bad))
                     }
                 }
             }
@@ -1156,7 +1158,7 @@ private fun LauncherSettingsSubscreen(
             onClick = {
                 runCatching { loadPicker.launch(arrayOf("application/json", "*/*")) }
                     .onFailure {
-                        Actions.toast(context, context.getString(R.string.toast_no_picker))
+                        Actions.toast(context, resources.getString(R.string.toast_no_picker))
                     }
             },
             headlineContent = { Text(stringResource(R.string.item_load_config)) },
@@ -1276,7 +1278,12 @@ private fun StatusBarScreen(
                     if (idx == 0) stringResource(R.string.off)
                     else
                         java.text
-                            .SimpleDateFormat(DATE_FORMATS[idx], java.util.Locale.getDefault())
+                            .SimpleDateFormat(
+                                DATE_FORMATS[idx],
+                                androidx.compose.ui.platform.LocalConfiguration.current.locales.get(
+                                    0,
+                                ),
+                            )
                             .format(java.util.Date()),
                 steps = DATE_FORMATS.size,
                 current = idx,

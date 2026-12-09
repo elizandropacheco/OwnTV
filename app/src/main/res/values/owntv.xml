@@ -30,6 +30,7 @@
     <string name="ep_cameras">Câmeras</string>
     <string name="ep_cameras_sub">Acesse seu DVR e aplicativos de câmeras.</string>
     <string name="ep_grid">Ver câmeras do DVR</string>
+    <string name="ep_local_network_denied">Permita o acesso à rede local (Dispositivos próximos) para usar as câmeras e o SSH.</string>
     <string name="ep_grid_sub">Selecione uma câmera para ampliar. Use Voltar para retornar.</string>
     <string name="ep_camera_setup">Configurar DVR</string>
     <string name="ep_camera_setup_sub">Os acessos ficam criptografados neste aparelho e não entram na exportação do launcher.</string>

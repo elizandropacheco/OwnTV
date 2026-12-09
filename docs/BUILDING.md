@@ -5,27 +5,31 @@ O repositório contém o código Android, Gradle Wrapper, recursos de execução
 ## Requisitos
 
 - Git e Python 3.9 ou posterior; os scripts de entrega usam somente a biblioteca padrão.
-- JDK 21 (ambiente validado com Gradle 8.9; o bytecode Android continua com alvo Java 17).
-- Android SDK: plataforma `android-34`, Build Tools `35.0.0` e `platform-tools` para ADB.
+- JDK 27 (o mais recente; Gradle 9.9.3 o suporta. JDK 17 ou posterior também funciona; o bytecode Android continua com alvo Java 17).
+- Android SDK: plataforma `android-37.2`, Build Tools `37.0.0` e `platform-tools` para ADB.
 - Internet para o primeiro download do Gradle e das dependências Maven.
 
-O projeto usa Android Gradle Plugin 8.5.2, Kotlin 2.4.21 e R8 9.1.56 no classpath de build. Android mínimo: API 26; `targetSdk`: 34. O pacote instalado é **`io.elizandropacheco.tv`**; o namespace **`com.conreo.couchytv`** preserva a base do projeto.
+O projeto usa Gradle 9.9.3, Android Gradle Plugin 9.5.3 (com R8 e Lint embutidos) e Kotlin 2.5.0. Android mínimo: API 34; `compileSdk`: 37.2 (Android 17 QPR2, exigido pelo Compose 1.13); `targetSdk`: 37. O pacote instalado é **`io.elizandropacheco.tv`**; o namespace **`com.conreo.couchytv`** preserva a base do projeto.
 
-Kotlin 2.4.21 corrige o aviso de desserialização de metadados do cache de build. A [matriz oficial Kotlin](https://kotlinlang.org/docs/gradle-configure-project.html) aceita Gradle 8.9 e AGP 8.5.2 nessa versão. A [matriz Android](https://developer.android.com/build/kotlin-support) exige R8 9.1.29 ou posterior para Kotlin 2.4; o projeto fixa a versão estável 9.1.56, publicada no Maven do Google. O analisador Lint é fixado em `android.experimental.lint.version=9.4.1` (artefatos 32.4.1), pois o analisador original do AGP não compreende os metadados Kotlin 2.4. Esse override é [documentado pelo Android](https://googlesamples.github.io/android-custom-lint-rules/usage/newer-lint.md.html); nenhuma regra é suprimida para contornar incompatibilidade. O bloco `buildscript` também fixa correções de dependências transitivas das ferramentas. Esses ajustes não substituem validação completa de build, lint e execução na TV.
+O AGP 9 compila Kotlin sem o plugin `org.jetbrains.kotlin.android` ([Kotlin integrado](https://developer.android.com/build/migrate-to-built-in-kotlin)); os plugins `org.jetbrains.kotlin.plugin.compose` e `org.jetbrains.kotlin.plugin.serialization` fixam a versão do Kotlin Gradle Plugin. A [compatibilidade do AGP 9.5](https://developer.android.com/build/releases/gradle-plugin) exige Gradle 9.6.0 ou posterior, Build Tools 36.0.0 ou posterior e JDK 17 ou posterior, com API máxima 37. Por isso não há mais override de R8 nem `android.experimental.lint.version`: as versões embutidas no AGP entendem os metadados do Kotlin 2.5.
 
-Regras de metadados restritas às dependências do lint corrigem Commons Lang, HttpClient e Bouncy Castle também no classpath separado do analisador. Os JARs efetivamente carregados entram na auditoria de dependências. A propriedade de override tem nome experimental, mas a versão escolhida do analisador é estável.
+O `targetSdk` é 37. No Android 17, apps com esse alvo precisam da permissão de execução `ACCESS_LOCAL_NETWORK` (grupo Dispositivos próximos) para falar com a rede local. O OwnTV a pede na hora do uso: ao salvar e iniciar o SSH e ao abrir a grade de câmeras RTSP. Se for negada, as câmeras voltam ao menu e o SSH fica em "Aguardando permissão de rede local"; o restante do launcher segue funcionando. No boot ou ao voltar à Home, o servidor SSH só sobe se a permissão já tiver sido concedida. O Voltar das páginas nativas usa o `OnBackPressedDispatcher` do AndroidX, pois desde o Android 16 o sistema não chama mais `onBackPressed()`.
+
+O `minSdk` é 34 porque o único hardware Android TV validado é uma TCL com Android TV 14 (API 34). Pela [tabela oficial de Java no Android](https://developer.android.com/build/jdks), a API 34 suporta as bibliotecas do Java 17, por isso o bytecode continua com alvo Java 17.
+
+O bloco `buildscript` e uma regra de metadados em `allprojects` elevam, só para cima e nunca para baixo, dependências transitivas com alerta publicado (Guava, Commons Lang, HttpClient, jose4j, Bouncy Castle e JDOM) no classpath de build, no classpath separado do Lint e no runtime do APK. Os JARs efetivamente resolvidos entram na auditoria de dependências. Nenhuma regra de Lint é suprimida para contornar incompatibilidade; esses ajustes não substituem validação completa de build, lint e execução na TV.
 
 Instale o SDK pelo SDK Manager do Android Studio ou pelas Command-line Tools. Com `sdkmanager` disponível:
 
 ```sh
-sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;35.0.0'
+sdkmanager 'platform-tools' 'platforms;android-37.2' 'build-tools;37.0.0'
 sdkmanager --licenses
 ```
 
 Configure `JAVA_HOME` para o JDK e `ANDROID_HOME` para seu SDK. Exemplo Linux, substituindo o caminho do JDK:
 
 ```sh
-export JAVA_HOME=/caminho/para/jdk-21
+export JAVA_HOME=/caminho/para/jdk-27
 export ANDROID_HOME="$HOME/Android/Sdk"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 ```
@@ -125,7 +129,7 @@ Essa opção exige a **chave debug local já existente** e usa `-PlocalSign`. Se
 O script rejeita a combinação de `--local-sign` com chave externa. Confira o digest do certificado antes de atualizar:
 
 ```sh
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs releases/0.2.4/OwnTV-0.2.4.apk
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs releases/0.2.4/OwnTV-0.2.4.apk
 ```
 
 Não desinstale nem limpe dados para contornar `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: isso apaga configurações e pode inviabilizar dados protegidos pelo Android Keystore. Recupere a chave original.
@@ -171,7 +175,7 @@ Prepare `RELEASE_NOTES.md` com mudanças e validações reais antes do comando. 
 
 | Falha | Conferência |
 | --- | --- |
-| SDK ou Build Tools não encontrados | Configure `ANDROID_HOME` ou `local.properties`; instale API 34/Build Tools 35.0.0 |
+| SDK ou Build Tools não encontrados | Configure `ANDROID_HOME` ou `local.properties`; instale a plataforma `android-37.2`/Build Tools 37.0.0 |
 | Gradle não inicia | JDK, `JAVA_HOME` e execução de `gradlew` |
 | Dependência não baixa | Rede, proxy, Maven e cache; `--offline` não baixa arquivos |
 | Arquivo privado encontrado | Mova-o para fora da árvore pública e revise arquivos rastreados |

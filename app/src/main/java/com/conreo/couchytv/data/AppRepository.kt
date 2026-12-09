@@ -236,11 +236,7 @@ object AppRepository {
         val bmp = create() ?: return null
         runCatching {
             f.outputStream().use { out ->
-                if (Build.VERSION.SDK_INT >= 30) {
-                    bmp.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)
-                } else {
-                    @Suppress("DEPRECATION") bmp.compress(Bitmap.CompressFormat.WEBP, 100, out)
-                }
+                bmp.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)
             }
         }
         return bmp
@@ -251,12 +247,10 @@ object AppRepository {
         KNOWN[ai.packageName]?.let {
             return it
         }
-        if (Build.VERSION.SDK_INT >= 26) {
-            when (ai.category) {
-                ApplicationInfo.CATEGORY_VIDEO -> return "streaming"
-                ApplicationInfo.CATEGORY_GAME -> return "games"
-                ApplicationInfo.CATEGORY_AUDIO -> return "music"
-            }
+        when (ai.category) {
+            ApplicationInfo.CATEGORY_VIDEO -> return "streaming"
+            ApplicationInfo.CATEGORY_GAME -> return "games"
+            ApplicationInfo.CATEGORY_AUDIO -> return "music"
         }
         @Suppress("DEPRECATION") if (ai.flags and ApplicationInfo.FLAG_IS_GAME != 0) return "games"
         return "apps"

@@ -13,12 +13,12 @@
 [![Stars](https://img.shields.io/github/stars/elizandropacheco/OwnTV?style=for-the-badge&color=A0CC3B)](https://github.com/elizandropacheco/OwnTV/stargazers)
 [![Local validation](https://img.shields.io/badge/build-locally_verified-A0CC3B?style=for-the-badge)](docs/VALIDATION.md)
 
-![Android TV](https://img.shields.io/badge/Android_TV-API_26%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-BOM_2024.09.03-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
-![Gradle](https://img.shields.io/badge/Gradle-8.9-02303A?style=flat-square&logo=gradle&logoColor=white)
-![JDK](https://img.shields.io/badge/JDK-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Media3](https://img.shields.io/badge/Media3-1.4.1-34A853?style=flat-square&logo=android&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android_TV-API_34%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-BOM_2026.12.00-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
+![Gradle](https://img.shields.io/badge/Gradle-9.9.3-02303A?style=flat-square&logo=gradle&logoColor=white)
+![JDK](https://img.shields.io/badge/JDK-27-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Media3](https://img.shields.io/badge/Media3-1.11.1-34A853?style=flat-square&logo=android&logoColor=white)
 ![LG webOS](https://img.shields.io/badge/LG_webOS-0.2.1_experimental-A50034?style=flat-square&logo=lg&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white)
 
@@ -91,7 +91,7 @@ translucent surfaces, gradient focus borders and brief color transitions.
 ## Compatibility
 
 Validated on a TCL Android TV 14. TCL-specific shortcuts depend on the firmware and the HDMI input.
-Minimum Android: API 26; `targetSdk` 34.
+Minimum Android: API 34 (Android TV 14, as on the validated TCL); `targetSdk` 37.
 
 **LG/webOS** is a separate, experimental implementation (0.2.1), described in [LG webOS](#lg-webos).
 The Android APK does not run on webOS.
@@ -164,20 +164,19 @@ See [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md).
 
 | Layer | Technology | Version |
 |---|---|---|
-| Languages | Kotlin · Java | 2.4.21 · Java 17 target |
-| Build | Gradle (wrapper) · Android Gradle Plugin · R8 | 8.9 · 8.5.2 · 9.1.56 |
-| Build JDK | JDK | 21 |
-| Android SDK | `compileSdk` / `targetSdk` · `minSdk` · Build Tools | 34 · 26 · 35.0.0 |
-| Lint | Android Lint (`android.experimental.lint.version`) | 9.4.1 |
-| UI | Jetpack Compose (BOM) · `androidx.tv:tv-material` · `graphics-shapes` | 2024.09.03 · 1.0.0 · 1.0.1 |
-| Video and cameras | AndroidX Media3 (ExoPlayer, RTSP, UI, OkHttp) | 1.4.1 |
-| SSH/SFTP | Apache MINA SSHD (`sshd-core`, `sshd-sftp`) | 2.20.0 |
-| Persistence | DataStore Preferences · kotlinx.serialization JSON | 1.1.1 · 1.7.1 |
+| Languages | Kotlin (built into AGP 9) · Java | 2.5.0 · Java 17 target |
+| Build | Gradle (wrapper) · Android Gradle Plugin (bundled R8 and Lint) | 9.9.3 · 9.5.3 |
+| Build JDK | JDK | 27 |
+| Android SDK | `compileSdk` · `targetSdk` · `minSdk` · Build Tools | 37.2 · 37 · 34 · 37.0.0 |
+| UI | Jetpack Compose (BOM) · `androidx.tv:tv-material` · `graphics-shapes` | 2026.12.00 · 1.1.0 · 1.1.0 |
+| Video and cameras | AndroidX Media3 (ExoPlayer, RTSP, UI, OkHttp) | 1.11.1 |
+| SSH/SFTP | Apache MINA SSHD (`sshd-core`, `sshd-sftp`) | 2.20.1 |
+| Persistence | DataStore Preferences · kotlinx.serialization JSON | 1.3.0 · 1.13.0 |
 | Performance | ProfileInstaller (baseline profile) | 1.4.1 |
-| LG pilot | ES5 HTML/CSS/JavaScript · ES5 Node service · `acorn` (tests) | 0.2.1 · Node 0.12.2 on firmware · 8.18.0 |
+| LG pilot | ES5 HTML/CSS/JavaScript · ES5 Node service · `acorn` (tests) | 0.2.1 · Node 0.12.2 on firmware · 8.19.0 |
 | Camera bridge | Python · FFmpeg | 3.10+ |
 | Release scripts | Python (standard library) · Bash | 3.9+ |
-| Formatting | google-java-format · ktfmt · Prettier (webOS) | 1.37.0 · 0.65 · — |
+| Formatting | google-java-format · ktfmt · Prettier (webOS) | 2.0.0 · 0.65.1 · — |
 
 Versions come from `build.gradle.kts`, `app/build.gradle.kts`, `gradle.properties`,
 `gradle/wrapper/gradle-wrapper.properties`, `webos/package.json`, `docs/BUILDING.md` and
@@ -188,7 +187,7 @@ Versions come from `build.gradle.kts`, `app/build.gradle.kts`, `gradle.propertie
 ### Prerequisites
 
 - To install: an Android TV and, optionally, a computer with ADB.
-- To build: Git, Python 3.9+, JDK 21, Android SDK (`android-34` platform, Build Tools `35.0.0` and
+- To build: Git, Python 3.9+, JDK 27, Android SDK (`android-37.2` platform, Build Tools `37.0.0` and
   `platform-tools`) and internet access for the first Gradle and dependency download.
 
 ### Install the APK
